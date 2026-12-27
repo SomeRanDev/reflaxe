@@ -247,6 +247,7 @@ class ExpressionPreprocessorHelper {
 	public static function defaults(): Array<ExpressionPreprocessor> {
 		return [
 			SanitizeEverythingIsExpression({}),
+			RemovePureExpressions,
 			PreventRepeatVariables({}),
 			RemoveSingleExpressionBlocks,
 			RemoveConstantBoolIfs,
@@ -254,7 +255,6 @@ class ExpressionPreprocessorHelper {
 			RemoveReassignedVariableDeclarations,
 			RemoveLocalVariableAliases,
 			MarkUnusedVariables,
-			RemovePureExpressions,
 		];
 	}
 }
