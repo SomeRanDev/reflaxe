@@ -298,24 +298,36 @@ private class OptimizerTexpr {
 				if(e3 != null && !hasSideEffects(e2) && !hasSideEffects(e3)): {
 				return blockElement(acc, [e1].concat(tail));
 			}
-			case TBlock([e1]): {
-				return blockElement(acc, [e1].concat(tail));
-			}
 			case TBlock([]): {
 				return blockElement(acc, tail);
+			}
+			case TBlock([e1]) if(!e1.expr.match(TVar(_, _))): {
+				return blockElement(acc, [e1].concat(tail));
 			}
 			case TBlock(el1): {
 				final r: Array<TypedExpr> = OptimizerTexpr.blockElement([], el1);
 				r.reverse();
+				if(r.length == 0) {
+					return blockElement(acc, tail);
+				}
+				if(hasVarDecl(r)) {
+					return blockElement([head.copy(TBlock(r))].concat(acc), tail);
+				}
 				return blockElement(acc, r.concat(tail));
-			}
-			case TContinue: {
-				return blockElement([], tail);
 			}
 			case _: {
 				return blockElement([head].concat(acc), tail);
 			}
 		}
+	}
+
+	static function hasVarDecl(el: Array<TypedExpr>): Bool {
+		for(e in el) {
+			if(e.expr.match(TVar(_, _))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	static function extractConstantValue(e: TypedExpr): Null<TypedExpr> {
