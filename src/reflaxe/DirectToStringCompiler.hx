@@ -194,6 +194,13 @@ abstract class DirectToStringCompiler extends GenericCompiler<String, String, St
 	}
 
 	/**
+		Compiles an {argX} expression for `@:nativeFunctionCode`.
+	**/
+	public function compileNFCArgExpression(callExpr: TypedExpr, argExpr: TypedExpr, argIndex: Int, meta: Null<MetaAccess>): String {
+		return compileExpressionOrError(argExpr);
+	}
+
+	/**
 		This function is for compiling the result of functions
 		using the `@:nativeFunctionCode` meta.
 	**/
@@ -229,19 +236,14 @@ abstract class DirectToStringCompiler extends GenericCompiler<String, String, St
 		}
 
 		// Handle {argX}
-		var argExprs: Null<Array<String>> = null;
 		for(i in 0...arguments.length) {
 			final key = "{arg" + i + "}";
 			if(code.contains(key)) {
-				if(argExprs == null) {
-					argExprs = arguments.map(function(e) {
-						return this.compileExpressionOrError(e);
-					});
-				}
-				if(argExprs[i] == null) {
+				final compiledArg = compileNFCArgExpression(callExpr, arguments[i], i, declaration.meta);
+				if(compiledArg == null) {
 					onExpressionUnsuccessful(arguments[i].pos);
 				} else {
-					result = result.replace(key, argExprs[i]);
+					result = result.replace(key, compiledArg);
 				}
 			}
 		}
