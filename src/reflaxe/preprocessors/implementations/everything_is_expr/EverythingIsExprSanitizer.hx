@@ -299,6 +299,30 @@ class EverythingIsExprSanitizer {
 		return { expr: TBlock(topScopeArray), pos: haxeExpr.pos, t: haxeExpr.t };
 	}
 
+	static function alwaysTerminates(e: TypedExpr): Bool {
+		return switch(e.expr) {
+			case TReturn(_) | TThrow(_): true;
+			case TParenthesis(inner) | TMeta(_, inner): alwaysTerminates(inner);
+			case TBlock(el): el.length > 0 && alwaysTerminates(el[el.length - 1]);
+			case TIf(_, eif, eelse): eelse != null && alwaysTerminates(eif) && alwaysTerminates(eelse);
+			case TSwitch(_, cases, edef): {
+				if(edef == null || !alwaysTerminates(edef)) {
+					false;
+				} else {
+					var allTerminate = cases.length > 0;
+					for(c in cases) {
+						if(!alwaysTerminates(c.expr)) {
+							allTerminate = false;
+							break;
+						}
+					}
+					allTerminate;
+				}
+			}
+			case _: false;
+		}
+	}
+
 	function isLastExpression() {
 		return index == (topScopeArray.length - 1);
 	}
@@ -432,7 +456,12 @@ class EverythingIsExprSanitizer {
 				);
 			}
 			case TReturn(expr): {
-				TReturn(expr != null ? handleValueExpr(expr, "result") : null);
+				if(expr != null && alwaysTerminates(expr)) {
+					final eiec = new EverythingIsExprSanitizer(expr, options, this, null, nameGenerator);
+					eiec.convertedExpr().expr;
+				} else {
+					TReturn(expr != null ? handleValueExpr(expr, "result") : null);
+				}
 			}
 			case TMeta(m, e): {
 				metaStack.push(m.name);
