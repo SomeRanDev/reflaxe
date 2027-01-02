@@ -42,6 +42,9 @@ class RemoveReassignedVariableDeclarationsImpl {
 			final expr = exprList[i++];
 			switch(expr.expr) {
 				case TVar(tvar, e): {
+					if(e != null) {
+						removableVars = filterRemovableVars(e, removableVars);
+					}
 					if(!isModifyingExpr(e)) {
 						removableVars.push({ tvar: tvar, index: i - 1 });
 					}
@@ -73,6 +76,7 @@ class RemoveReassignedVariableDeclarationsImpl {
 					}
 				}
 				case TBlock(el): {
+					removableVars = filterRemovableVars(expr, removableVars);
 					final copyExpr = expr.copy();
 					copyExpr.expr = TBlock(process(el));
 					result.push(copyExpr);
