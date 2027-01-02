@@ -36,27 +36,27 @@ class MarkUnusedVariablesImpl {
 	}
 
 	var foundUnused: Bool = false;
-	var tvarMap: Map<Int, Null<TVar>> = [];
-	var tvarPos: Map<Int, Position> = [];
+	var declaredVars: Map<Int, TVar> = [];
+	var declaredVarPos: Map<Int, Position> = [];
+	var usedVarIds: Map<Int, Bool> = [];
 
 	/**
 		Returns a modified version of the input expressions with the optimization applied.
 	**/
 	public function markUnusedLocalVariables(): Array<TypedExpr> {
 		foundUnused = false;
-		tvarMap = [];
-		tvarPos = [];
+		declaredVars = [];
+		declaredVarPos = [];
+		usedVarIds = [];
 
 		for(e in exprList) {
 			iter(e);
 		}
 
-		for(id => tvar in tvarMap) {
-			if(tvar != null) {
-				if(!tvar.meta.maybeHas("-reflaxe.unused")) {
-					tvar.meta.maybeAdd("-reflaxe.unused", [], tvarPos.get(id).trustMe());
-					foundUnused = true;
-				}
+		for(id => tvar in declaredVars) {
+			if(!usedVarIds.exists(id) && !tvar.meta.maybeHas("-reflaxe.unused")) {
+				tvar.meta.maybeAdd("-reflaxe.unused", [], declaredVarPos.get(id).trustMe());
+				foundUnused = true;
 			}
 		}
 
@@ -66,22 +66,17 @@ class MarkUnusedVariablesImpl {
 	function iter(te: TypedExpr) {
 		switch(te.expr) {
 			case TVar(tvar, maybeExpr): {
-				if(tvarMap.exists(tvar.id)) {
-					throw "Logic error";
-				}
 				if(tvar.meta.maybeHas("-reflaxe.unused")) {
-					if(maybeExpr != null && !maybeExpr.isMutator()) {
+					if(maybeExpr == null || !maybeExpr.isMutator()) {
 						return;
 					}
-				} else {
-					tvarMap.set(tvar.id, tvar);
-					tvarPos.set(tvar.id, te.pos);
+				} else if(!declaredVars.exists(tvar.id)) {
+					declaredVars.set(tvar.id, tvar);
+					declaredVarPos.set(tvar.id, te.pos);
 				}
 			}
 			case TLocal(tvar): {
-				if(tvarMap.exists(tvar.id)) {
-					tvarMap.set(tvar.id, null);
-				}
+				usedVarIds.set(tvar.id, true);
 			}
 			case _:
 		}
