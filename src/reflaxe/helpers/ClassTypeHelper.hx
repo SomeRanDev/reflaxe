@@ -81,12 +81,39 @@ class ClassTypeHelper {
 
 		final exprList = exprList.trustMe();
 
-		var remainingExprsIndex = 0;
+		final ctorArgIds: Map<Int, Bool> = [];
+		final rawCtorExpr = cls.constructor.get().expr();
+		if(rawCtorExpr != null) {
+			switch(rawCtorExpr.expr) {
+				case TFunction(tfunc): {
+					for(arg in tfunc.args) {
+						ctorArgIds.set(arg.v.id, true);
+					}
+				}
+				case _:
+			}
+		}
+
+		function referencesCtorArg(te: TypedExpr): Bool {
+			var found = false;
+			function visit(e: TypedExpr) {
+				if(found) return;
+				switch(e.expr) {
+					case TLocal(v) if(ctorArgIds.exists(v.id)): {
+						found = true;
+						return;
+					}
+					case _:
+				}
+				haxe.macro.TypedExprTools.iter(e, visit);
+			}
+			visit(te);
+			return found;
+		}
+
 		final expressions: Array<TypedExpr> = [];
 		final result: Map<ClassField, TypedExpr> = [];
 		for(expr in exprList.trustMe()) {
-			remainingExprsIndex++;
-
 			var fieldExpr = null;
 
 			final defaultExpr = switch(expr.expr) {
@@ -113,7 +140,7 @@ class ClassTypeHelper {
 				case _: null;
 			}
 
-			if(classField == null) {
+			if(classField == null || result.exists(classField) || referencesCtorArg(defaultExpr)) {
 				break;
 			}
 			
@@ -125,7 +152,7 @@ class ClassTypeHelper {
 			assignments: result,
 			expressions: expressions,
 			modifiedConstructor: {
-				expr: TBlock(exprList.slice(remainingExprsIndex - 1)),
+				expr: TBlock(exprList.slice(expressions.length)),
 				pos: constructorExpr.pos,
 				t: constructorExpr.t
 			}
