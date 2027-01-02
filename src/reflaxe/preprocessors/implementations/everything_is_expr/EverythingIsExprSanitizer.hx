@@ -386,7 +386,7 @@ class EverythingIsExprSanitizer {
 			}
 			case TFunction(tfunc): {
 				final newTFunc = Reflect.copy(tfunc).trustMe();
-				newTFunc.expr = handleNonValueBlock(tfunc.expr);
+				newTFunc.expr = handleNonValueBlock(tfunc.expr, false);
 				TFunction(newTFunc);
 			}
 			case TVar(tvar, maybeExpr): {
@@ -403,7 +403,7 @@ class EverythingIsExprSanitizer {
 				TFor(
 					v,
 					handleValueExpr(e1),
-					handleNonValueBlock(e2)
+					handleNonValueBlock(e2, false)
 				);
 			}
 			case TIf(econd, ifExpr, elseExpr): {
@@ -416,7 +416,7 @@ class EverythingIsExprSanitizer {
 			case TWhile(econd, expr, normalWhile): {
 				TWhile(
 					handleValueExpr(econd, "cond"),
-					handleNonValueBlock(expr),
+					handleNonValueBlock(expr, false),
 					normalWhile
 				);
 			}
@@ -484,7 +484,7 @@ class EverythingIsExprSanitizer {
 		recursively use our "EverythingIsExprSanitizer" class
 		to tranverse it and handle its sub-expressions.
 	**/
-	function handleNonValueBlock(e: TypedExpr): TypedExpr {
+	function handleNonValueBlock(e: TypedExpr, inheritAssignee: Bool = true): TypedExpr {
 		if(options.convertIncrementAndDecrementOperators && isUnopExpr(e)) {
 			final newExpr = standardizeUnopValue(e, false);
 			if(newExpr != null) {
@@ -492,7 +492,8 @@ class EverythingIsExprSanitizer {
 			}
 		}
 
-		final eiec = new EverythingIsExprSanitizer(e, options, this, isLastExpression() ? assigneeExpr : null, nameGenerator);
+		final childAssignee = (inheritAssignee && isLastExpression()) ? assigneeExpr : null;
+		final eiec = new EverythingIsExprSanitizer(e, options, this, childAssignee, nameGenerator);
 		return eiec.convertedExpr();
 	}
 
